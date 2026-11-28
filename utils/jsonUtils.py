@@ -30,6 +30,9 @@ def fromJSONFile(file: str, ifFileEmpty = "[]"):
     sem.release()
     
     
+    folder = os.path.dirname(file)
+    if folder and not os.path.exists(folder):
+        os.makedirs(folder, exist_ok=True)
     if not os.path.exists(file):
         open(file,"w",encoding="utf8").close()
     

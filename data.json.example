@@ -1,0 +1,8 @@
+{
+    "token": "YOUR_TELEGRAM_BOT_TOKEN",
+    "listenbrainz_username": "YOUR_LISTENBRAINZ_USERNAME",
+    "listenbrainz_token": "OPTIONAL_LISTENBRAINZ_USER_TOKEN",
+    "canale_bio": -1001730850939,
+    "canale_log": -1001741378490,
+    "msg_id": 7
+}
