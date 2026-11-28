@@ -5,7 +5,7 @@ Bot Telegram che aggiorna automaticamente un messaggio sul canale bio con la tra
 ## Caratteristiche
 
 - **Now Playing / Was Playing**: monitora la traccia attualmente in ascolto tramite l'API di ListenBrainz e cambia lo stato in "Was playing" quando la riproduzione si ferma.
-- **Cover Art Archive**: estrae automaticamente l'immagine dell'album da Cover Art Archive (`coverartarchive.org`) tramite MBID o CAA ID.
+- **Cover Art Archive & Fallback gratuiti**: estrae automaticamente l'immagine dell'album da Cover Art Archive (`coverartarchive.org`) tramite MBID o CAA ID. Se non disponibile su ListenBrainz/MusicBrainz, effettua una ricerca automatica di fallback tramite le API pubbliche gratuite di **Deezer** e **iTunes** (ad alta risoluzione).
 - **Loved Tracks**: rileva se la traccia è tra i preferiti dell'utente (mostrando ❤️ invece di 🎵).
 - **Link ai servizi di streaming**: genera link di ricerca per YouTube Music, Spotify, Deezer e SoundCloud.
 - **Supporto Docker**: pronto per l'avvio tramite Docker e Docker Compose.

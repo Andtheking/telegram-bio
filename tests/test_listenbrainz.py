@@ -64,6 +64,66 @@ class TestListenBrainz(unittest.IsolatedAsyncioTestCase):
         url = ListenBrainzClient.extract_cover_art(metadata)
         self.assertIsNone(url)
 
+    async def test_fetch_fallback_cover_art_deezer(self):
+        client = ListenBrainzClient(username="testuser")
+        deezer_response = {
+            "data": [
+                {
+                    "album": {
+                        "cover_big": "https://cdn.deezer.com/cover/500x500.jpg",
+                        "cover_medium": "https://cdn.deezer.com/cover/250x250.jpg",
+                    }
+                }
+            ]
+        }
+        with patch.object(client, "_request_json", new=AsyncMock(return_value=deezer_response)):
+            cover = await client.fetch_fallback_cover_art("Daft Punk", "Get Lucky")
+            self.assertEqual(cover, "https://cdn.deezer.com/cover/500x500.jpg")
+
+    async def test_fetch_fallback_cover_art_itunes(self):
+        client = ListenBrainzClient(username="testuser")
+        # Deezer returns nothing, iTunes returns artwork
+        async def mock_request(url, params=None):
+            if "deezer" in url:
+                return {"data": []}
+            if "itunes" in url:
+                return {"results": [{"artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/100x100bb.jpg"}]}
+            return None
+
+        with patch.object(client, "_request_json", new=AsyncMock(side_effect=mock_request)):
+            cover = await client.fetch_fallback_cover_art("Daft Punk", "Get Lucky")
+            self.assertEqual(cover, "https://is1-ssl.mzstatic.com/image/thumb/600x600bb.jpg")
+
+    async def test_fetch_fallback_cover_art_none(self):
+        client = ListenBrainzClient(username="testuser")
+        with patch.object(client, "_request_json", new=AsyncMock(return_value=None)):
+            cover = await client.fetch_fallback_cover_art("Unknown", "Unknown")
+            self.assertIsNone(cover)
+
+    async def test_get_now_playing_with_fallback_cover(self):
+        client = ListenBrainzClient(username="testuser")
+        lb_response = {
+            "payload": {
+                "count": 1,
+                "playing_now": True,
+                "listens": [
+                    {
+                        "track_metadata": {
+                            "track_name": "Random Indie Song",
+                            "artist_name": "Indie Band",
+                        }
+                    }
+                ],
+            }
+        }
+        with patch.object(client, "_request_json", new=AsyncMock(return_value=lb_response)):
+            with patch.object(client, "fetch_fallback_cover_art", new=AsyncMock(return_value="https://cdn.deezer.com/cover/indie.jpg")):
+                track = await client.get_now_playing()
+                self.assertIsNotNone(track)
+                self.assertEqual(track.title, "Random Indie Song")
+                self.assertEqual(track.artist, "Indie Band")
+                self.assertEqual(track.cover_art, "https://cdn.deezer.com/cover/indie.jpg")
+
     async def test_get_now_playing_active(self):
         client = ListenBrainzClient(username="testuser")
         mock_response = {

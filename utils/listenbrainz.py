@@ -112,6 +112,54 @@ class ListenBrainzClient:
 
         return None
 
+    async def fetch_fallback_cover_art(self, artist: str, title: str, album: str | None = None) -> str | None:
+        """Fetch album cover art from external free APIs (Deezer, iTunes) when Cover Art Archive has none."""
+        clean_artist = artist.replace('"', "")
+        clean_title = title.replace('"', "")
+
+        # 1. Deezer API (free, no auth required)
+        try:
+            q = f'artist:"{clean_artist}" track:"{clean_title}"'
+            data = await self._request_json("https://api.deezer.com/search", params={"q": q, "limit": "1"})
+            items = data.get("data", []) if data else []
+            if not items:
+                # Fallback to general query
+                data = await self._request_json(
+                    "https://api.deezer.com/search",
+                    params={"q": f"{clean_artist} {clean_title}", "limit": "1"},
+                )
+                items = data.get("data", []) if data else []
+
+            if items:
+                album_info = items[0].get("album") or {}
+                cover = (
+                    album_info.get("cover_big")
+                    or album_info.get("cover_xl")
+                    or album_info.get("cover_medium")
+                    or album_info.get("cover")
+                )
+                if cover:
+                    return cover
+        except Exception:
+            pass
+
+        # 2. iTunes Search API (free fallback, no auth required)
+        try:
+            term = f"{clean_artist} {clean_title}"
+            data = await self._request_json(
+                "https://itunes.apple.com/search",
+                params={"term": term, "media": "music", "entity": "song", "limit": "1"},
+            )
+            results = data.get("results", []) if data else []
+            if results:
+                artwork = results[0].get("artworkUrl100")
+                if artwork:
+                    return artwork.replace("100x100bb.jpg", "600x600bb.jpg")
+        except Exception:
+            pass
+
+        return None
+
     async def get_now_playing(self) -> Track | None:
         if not self.username:
             return None
@@ -139,7 +187,17 @@ class ListenBrainzClient:
         mbid_mapping = track_metadata.get("mbid_mapping") or {}
         additional_info = track_metadata.get("additional_info") or {}
 
+        # 1. Try Cover Art Archive
         cover_art = self.extract_cover_art(track_metadata)
+
+        # 2. If no cover from CAA, try free fallback APIs (Deezer, iTunes)
+        if not cover_art:
+            cover_art = await self.fetch_fallback_cover_art(
+                artist=str(artist),
+                title=str(title),
+                album=str(album) if album else None,
+            )
+
         recording_mbid = mbid_mapping.get("recording_mbid") or additional_info.get("recording_mbid")
         recording_msid = additional_info.get("recording_msid")
         release_mbid = (
