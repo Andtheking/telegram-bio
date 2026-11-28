@@ -21,9 +21,22 @@ Crea il file `secret/data.json` prendendo come riferimento [data.json.example](f
     "listenbrainz_token": "OPZIONALE_USER_TOKEN_LISTENBRAINZ",
     "canale_bio": -1001730850939,
     "canale_log": -1001741378490,
-    "msg_id": 7
+    "msg_id": 7,
+    "console_logs": true,
+    "verbose_logs": false
 }
 ```
+
+### Parametri di configurazione
+
+- `token`: il token del bot Telegram ottenuto da @BotFather.
+- `listenbrainz_username`: il tuo username su ListenBrainz.
+- `listenbrainz_token` *(opzionale)*: il tuo User Token per autenticare le richieste a ListenBrainz.
+- `canale_bio`: l'ID del canale Telegram dove si trova il messaggio bio.
+- `msg_id`: l'ID del messaggio da modificare nel canale bio.
+- `console_logs` *(default: true)*: se `true`, stampa log chiari e leggibili sulla console ad ogni evento rilevante (avvio, cambio brano, modifiche Telegram, errori). Se `false`, disattiva i log ordinari mantenendo solo gli errori critici.
+- `verbose_logs` *(default: false)*: se `true`, mostra log dettagliati anche per ogni singolo polling periodico di controllo (ogni 10s).
+*(I log possono essere controllati anche tramite le variabili d'ambiente `CONSOLE_LOGS=true/false` e `VERBOSE_LOGS=true/false`).*
 
 > **Nota:** Per retrocompatibilità, se presente `last_fm_username` nel file di configurazione verrà utilizzato come fallback per ListenBrainz.
 

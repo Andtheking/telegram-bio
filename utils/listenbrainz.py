@@ -160,24 +160,7 @@ class ListenBrainzClient:
 
         return None
 
-    async def get_now_playing(self) -> Track | None:
-        if not self.username:
-            return None
-
-        url = f"{self.api_url}/user/{self.username}/playing-now"
-        data = await self._request_json(url)
-        if not data:
-            return None
-
-        payload = data.get("payload", {})
-        if not payload.get("playing_now") or payload.get("count", 0) == 0:
-            return None
-
-        listens = payload.get("listens", [])
-        if not listens:
-            return None
-
-        track_metadata = listens[0].get("track_metadata", {})
+    async def _parse_track_metadata(self, track_metadata: dict[str, Any]) -> Track | None:
         title = track_metadata.get("track_name")
         artist = track_metadata.get("artist_name")
         if not title or not artist:
@@ -215,6 +198,44 @@ class ListenBrainzClient:
             recording_msid=str(recording_msid) if recording_msid else None,
             release_mbid=str(release_mbid) if release_mbid else None,
         )
+
+    async def get_now_playing(self) -> Track | None:
+        if not self.username:
+            return None
+
+        url = f"{self.api_url}/user/{self.username}/playing-now"
+        data = await self._request_json(url)
+        if not data:
+            return None
+
+        payload = data.get("payload", {})
+        listens = payload.get("listens") or data.get("listens") or []
+        is_playing = payload.get("playing_now")
+        if is_playing is None:
+            is_playing = data.get("playing_now")
+
+        # If playing_now is explicitly False or there are no listens
+        if is_playing is False or not listens:
+            return None
+
+        return await self._parse_track_metadata(listens[0].get("track_metadata", {}))
+
+    async def get_last_listen(self) -> Track | None:
+        """Fetch the most recently played track from user's history."""
+        if not self.username:
+            return None
+
+        url = f"{self.api_url}/user/{self.username}/listens"
+        data = await self._request_json(url, params={"count": "1"})
+        if not data:
+            return None
+
+        payload = data.get("payload", {})
+        listens = payload.get("listens") or data.get("listens") or []
+        if not listens:
+            return None
+
+        return await self._parse_track_metadata(listens[0].get("track_metadata", {}))
 
     async def get_user_loved(self, track: Track) -> bool:
         if not self.username:

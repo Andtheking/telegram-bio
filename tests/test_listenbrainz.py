@@ -182,6 +182,29 @@ class TestListenBrainz(unittest.IsolatedAsyncioTestCase):
             track = await client.get_now_playing()
             self.assertIsNone(track)
 
+    async def test_get_last_listen(self):
+        client = ListenBrainzClient(username="testuser")
+        mock_response = {
+            "payload": {
+                "count": 500,
+                "listens": [
+                    {
+                        "track_metadata": {
+                            "track_name": "Get Lucky",
+                            "artist_name": "Daft Punk",
+                            "release_name": "Random Access Memories",
+                        }
+                    }
+                ],
+            }
+        }
+        with patch.object(client, "_request_json", new=AsyncMock(return_value=mock_response)):
+            track = await client.get_last_listen()
+            self.assertIsNotNone(track)
+            self.assertEqual(track.title, "Get Lucky")
+            self.assertEqual(track.artist, "Daft Punk")
+            self.assertEqual(track.album, "Random Access Memories")
+
     async def test_get_user_loved_true(self):
         client = ListenBrainzClient(username="testuser")
         track = Track(title="Song", artist="Artist", recording_mbid="mbid-1")
@@ -224,6 +247,7 @@ class TestListenBrainz(unittest.IsolatedAsyncioTestCase):
         query = quote_plus(f"{title} {artist}")
 
         display_data = {
+            "status_header": "<b>Now playing:</b>",
             "track_icon": "❤️",
             "titolo": html.escape(title),
             "artista": html.escape(artist),
@@ -238,6 +262,7 @@ class TestListenBrainz(unittest.IsolatedAsyncioTestCase):
             ),
         }
         formatted = MESSAGE_TEMPLATE.format(**display_data)
+        self.assertIn("<b>Now playing:</b>", formatted)
         self.assertIn("Rock &amp; Roll &lt;Live&gt;", formatted)
         self.assertIn("https://coverartarchive.org/release/123/456-500.jpg", formatted)
         self.assertIn("💿 Back in Black", formatted)
